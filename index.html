@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marcação de reunião</title>
+<style>
+:root{--bg:#faf8f5;--card:#fff;--ink:#1d1b18;--mute:#6f6a62;--line:#e4dfd7;--acc:#2f6f5e;--on:#fff;--warn:#b3402a;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#171614;--card:#211f1c;--ink:#f1ede6;--mute:#a09a90;--line:#38352f;--acc:#5fb59d;--on:#10201b;--warn:#e8836c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#171614;--card:#211f1c;--ink:#f1ede6;--mute:#a09a90;--line:#38352f;--acc:#5fb59d;--on:#10201b;--warn:#e8836c}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+h1{font:600 26px/1.2 Georgia,"Times New Roman",serif;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+input[type=text]{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+input[type=text]:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;cursor:pointer}
+.tab[aria-selected=true]{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.btn{padding:10px 18px;border-radius:10px;border:1px solid var(--acc);background:var(--acc);color:var(--on);font:inherit;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line);font-weight:400}
+.btn.sm{padding:6px 12px;font-size:14px}
+.btn.danger{border-color:var(--warn);color:var(--warn);font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+.hint{font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto;margin:0 -4px;padding:0 4px 4px}
+.grid{display:grid;gap:3px;min-width:max-content;user-select:none;-webkit-user-select:none}
+.hd{font-size:12px;text-align:center;color:var(--mute);line-height:1.2;padding:2px 0 4px}
+.hd b{display:block;color:var(--ink);font-size:13px}
+.hl{font-size:12px;color:var(--mute);text-align:right;padding-right:6px;align-self:center}
+.cell{height:34px;min-width:40px;border-radius:7px;border:1px solid var(--line);background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;cursor:pointer;touch-action:pan-x pan-y}
+.cell.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.cell.pick{outline:2px solid var(--ink);outline-offset:1px}
+.best{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+.best li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.best b{display:block}
+.who{color:var(--mute);font-size:14px}
+.msg{font-size:14px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);margin-bottom:12px;color:var(--mute)}
+.msg.err{color:var(--warn);border-color:var(--warn)}
+.msg.edit{color:var(--ink);border-color:var(--acc);background:var(--card)}
+h2{font-size:17px;margin:0 0 4px}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 10px;font-size:13px;margin:2px 4px 2px 0}
+.person{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.person:first-of-type{border-top:0}
+.pact{display:flex;gap:6px}
+.who.bad{color:var(--warn);font-weight:600}
+.chip.bad{border-color:var(--warn);color:var(--warn);font-weight:600}
+.foot{margin-top:28px;text-align:center;font-size:13px;color:var(--mute)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Marcação de reunião</h1>
+  <p class="sub">Informe o nome e marque os horários em que a pessoa pode participar. Você pode preencher para si e também para outras pessoas. Na aba Resultado você vê os melhores horários para todos.</p>
+  <div id="status" class="msg hide"></div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="t-mine" aria-selected="true">Preencher</button>
+    <button class="tab" role="tab" id="t-res" aria-selected="false">Resultado (<span id="n">0</span>)</button>
+  </div>
+
+  <section id="v-mine">
+    <div id="editbar" class="msg edit hide"></div>
+    <div class="card">
+      <label for="name">Nome da pessoa</label>
+      <input type="text" id="name" maxlength="40" placeholder="Ex.: Ana Souza" autocomplete="off">
+    </div>
+    <div class="card">
+      <div class="hint" style="margin-bottom:10px">Pense em uma semana típica: marque os horários livres de cada dia, de domingo a sábado. Clique (ou arraste, no computador).</div>
+      <div class="scroll"><div id="g-mine" class="grid"></div></div>
+    </div>
+    <div class="row">
+      <span class="hint" id="count">0 horários marcados</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost hide" id="cancel">Cancelar edição</button>
+        <button class="btn ghost" id="clear">Limpar</button>
+        <button class="btn" id="save">Salvar disponibilidade</button>
+      </div>
+    </div>
+    <p class="hint" id="saved"></p>
+
+    <div class="card">
+      <h2>Respostas salvas</h2>
+      <p class="hint" style="margin:0 0 6px">Edite ou exclua qualquer resposta.</p>
+      <div id="list" class="hint">Nenhuma resposta ainda.</div>
+    </div>
+  </section>
+
+  <section id="v-res" class="hide">
+    <div class="card">
+      <h2>Melhores horários</h2>
+      <ul class="best" id="best"></ul>
+    </div>
+    <div class="card">
+      <div class="hint" style="margin-bottom:10px">Quanto mais escuro, mais pessoas disponíveis. Toque num horário para ver quem pode.</div>
+      <div class="scroll"><div id="g-res" class="grid"></div></div>
+      <div id="detail" class="hint" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <h2>Quem já respondeu</h2>
+      <div id="people" class="hint">Ninguém ainda.</div>
+    </div>
+  </section>
+  <footer class="foot">Software desenvolvido por Sandro A V Lordelo</footer>
+</main>
+
+<script>
+(function(){
+const H0=8,H1=18;
+const WD=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const WDL=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const DAYS=[0,1,2,3,4,5,6];
+const pad=n=>String(n).padStart(2,'0');
+const hlab=h=>pad(h)+'h';
+const SLOT=/^[0-6]\|\d{2}$/;
+const $=id=>document.getElementById(id);
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+
+/* >>> COLE AQUI a URL da implantação do Apps Script (termina em /exec) <<< */
+const API_URL='COLE_AQUI_A_URL_DO_APPS_SCRIPT';
+const LOCAL=!/^https:\/\//.test(API_URL);
+let busy=0;
+
+let mine=new Set(),everyone=[],drag=false,paint=true,pick=null,editingId=null,confirmId=null;
+
+function status(text,err){const s=$('status');s.textContent=text||'';s.className='msg'+(err?' err':'')+(text?'':' hide')}
+function slotLabel(k){const [d,h]=k.split('|');return WDL[+d]+' · '+hlab(+h)+'–'+hlab(+h+1)}
+
+/* ---------- grids ---------- */
+function build(container,cellFn){
+  container.textContent='';
+  container.style.gridTemplateColumns='40px repeat(7,minmax(40px,1fr))';
+  container.appendChild(el('div'));
+  DAYS.forEach(d=>{const h=el('div','hd');h.appendChild(el('b',null,WD[d]));container.appendChild(h)});
+  for(let h=H0;h<H1;h++){
+    container.appendChild(el('div','hl',hlab(h)));
+    DAYS.forEach(d=>container.appendChild(cellFn(d+'|'+pad(h))));
+  }
+}
+function setCell(c,k,on){if(on)mine.add(k);else mine.delete(k);c.classList.toggle('on',on);updateCount()}
+function mineCell(k){
+  const c=el('div','cell'+(mine.has(k)?' on':''));
+  c.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'){e.preventDefault();drag=true;paint=!mine.has(k);setCell(c,k,paint)}});
+  c.addEventListener('pointerenter',e=>{if(drag&&e.pointerType==='mouse')setCell(c,k,paint)});
+  c.addEventListener('click',e=>{if(e.pointerType&&e.pointerType!=='mouse')setCell(c,k,!mine.has(k))});
+  return c;
+}
+addEventListener('pointerup',()=>drag=false);
+
+function tally(){
+  const m=new Map();
+  everyone.forEach(p=>p.slots.forEach(k=>{if(!m.has(k))m.set(k,[]);m.get(k).push(p)}));
+  return m;
+}
+function resCell(k,m,max){
+  const names=m.get(k)||[],n=names.length;
+  const c=el('div','cell'+(pick===k?' pick':''),n?String(n):'');
+  if(n)c.style.cssText='background:color-mix(in srgb,var(--acc) '+Math.round(20+80*n/max)+'%,var(--card));color:'+(n/max>.55?'var(--on)':'var(--ink)')+';border-color:transparent';
+  c.addEventListener('click',()=>{pick=k;renderRes()});
+  return c;
+}
+function renderMine(){build($('g-mine'),mineCell);updateCount()}
+function updateCount(){const n=mine.size;$('count').textContent=n+(n===1?' horário marcado':' horários marcados')}
+
+function fillWho(parent,k,m){
+  const ok=m.get(k)||[],ids=new Set(ok.map(p=>p.id)),no=everyone.filter(p=>!ids.has(p.id));
+  parent.appendChild(el('div','who',(no.length?'Disponíveis':'Todos disponíveis')+' ('+ok.length+'): '+(ok.length?ok.map(p=>p.name).join(', '):'ninguém')));
+  if(no.length)parent.appendChild(el('div','who bad','Indisponíveis ('+no.length+'): '+no.map(p=>p.name).join(', ')));
+}
+function renderRes(){
+  $('n').textContent=everyone.length;
+  const m=tally(),max=Math.max(1,...[...m.values()].map(a=>a.length));
+  build($('g-res'),k=>resCell(k,m,max));
+  const best=$('best');best.textContent='';
+  const list=[...m.entries()].sort((a,b)=>b[1].length-a[1].length||(a[0]<b[0]?-1:1)).slice(0,5);
+  if(!list.length)best.appendChild(el('li','hint','Ainda não há horários marcados.'));
+  list.forEach(([k])=>{const li=el('li');
+    li.appendChild(el('b',null,slotLabel(k)));
+    fillWho(li,k,m);best.appendChild(li)});
+  const d=$('detail');d.textContent='';
+  if(pick){d.appendChild(el('b',null,slotLabel(pick)));fillWho(d,pick,m)}
+  const p=$('people');p.textContent='';
+  if(!everyone.length){p.textContent='Ninguém ainda.';return}
+  const top=list.length?list[0][0]:null,topIds=new Set(top?(m.get(top)||[]).map(x=>x.id):[]);
+  let bad=0;
+  everyone.forEach(x=>{const out=top&&!topIds.has(x.id);if(out)bad++;p.appendChild(el('span','chip'+(out?' bad':''),x.name))});
+  if(top)p.appendChild(el('div','hint',bad?'Em vermelho: sem disponibilidade no melhor horário ('+slotLabel(top)+').':'Todos estão disponíveis no melhor horário ('+slotLabel(top)+').'));
+}
+
+/* ---------- lista de respostas (editar / excluir) ---------- */
+function renderList(){
+  const box=$('list');box.textContent='';
+  if(!everyone.length){box.textContent='Nenhuma resposta ainda.';return}
+  everyone.forEach(x=>{
+    const row=el('div','person');
+    const info=el('div');
+    info.appendChild(el('b',null,x.name));
+    info.appendChild(el('span','who',' · '+x.slots.length+(x.slots.length===1?' horário':' horários')));
+    const act=el('div','pact');
+    if(confirmId===x.id){
+      const yes=el('button','btn sm danger','Confirmar exclusão');yes.onclick=()=>remove(x.id);
+      const no=el('button','btn ghost sm','Cancelar');no.onclick=()=>{confirmId=null;renderList()};
+      act.append(yes,no);
+    }else{
+      const ed=el('button','btn ghost sm','Editar');ed.onclick=()=>startEdit(x.id);
+      const del=el('button','btn ghost sm','Excluir');del.onclick=()=>{confirmId=x.id;renderList()};
+      act.append(ed,del);
+    }
+    row.append(info,act);box.appendChild(row);
+  });
+}
+function refreshAll(){
+  $('n').textContent=everyone.length;renderList();
+  if(!$('v-res').classList.contains('hide'))renderRes();
+}
+
+/* ---------- formulário ---------- */
+function updateFormUI(){
+  const ed=!!editingId;
+  $('save').textContent=ed?'Salvar alterações':'Salvar disponibilidade';
+  $('cancel').classList.toggle('hide',!ed);
+  const bar=$('editbar');bar.classList.toggle('hide',!ed);
+  bar.textContent=ed?'Editando a disponibilidade de '+($('name').value||'esta pessoa')+'.':'';
+}
+function resetForm(){mine=new Set();editingId=null;$('name').value='';renderMine();updateFormUI()}
+function startEdit(id){
+  const p=everyone.find(x=>x.id===id);if(!p)return;
+  mine=new Set(p.slots);editingId=id;$('name').value=p.name;confirmId=null;$('saved').textContent='';
+  renderMine();updateFormUI();renderList();tab('mine');scrollTo({top:0,behavior:'smooth'});
+}
+$('cancel').onclick=()=>{resetForm();$('saved').textContent=''};
+$('clear').onclick=()=>{mine=new Set();renderMine()};
+$('name').addEventListener('input',()=>{if(editingId)updateFormUI()});
+
+$('save').onclick=async()=>{
+  const name=$('name').value.trim();
+  if(!name){status('Digite o nome da pessoa antes de salvar.',true);$('name').focus();return}
+  if(!mine.size){status('Marque pelo menos um horário.',true);return}
+  status('');
+  const wasEditing=!!editingId;
+  const id=editingId||('e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  const rec={name,slots:[...mine].sort(),updatedAt:Date.now()};
+  $('save').disabled=true;
+  try{
+    await api({action:'save',id,name,slots:rec.slots});
+    everyone=everyone.filter(p=>p.id!==id).concat([{id,name,slots:rec.slots}]).sort((a,b)=>a.name.localeCompare(b.name,'pt'));
+    $('saved').textContent=wasEditing?'Alterações de '+name+' salvas.':'Disponibilidade de '+name+' salva. Você pode preencher para outra pessoa.';
+    resetForm();refreshAll();
+  }catch(e){status('Não foi possível salvar. Verifique sua conexão e tente novamente.',true)}
+  $('save').disabled=false;
+};
+
+async function remove(id){
+  try{
+    await api({action:'delete',id});
+    everyone=everyone.filter(p=>p.id!==id);
+    confirmId=null;
+    if(editingId===id)resetForm();
+    $('saved').textContent='Resposta excluída.';
+    refreshAll();
+  }catch(e){confirmId=null;renderList();status('Não foi possível excluir. Verifique sua conexão e tente novamente.',true)}
+}
+
+/* ---------- tabs ---------- */
+function tab(which){
+  const res=which==='res';
+  $('v-mine').classList.toggle('hide',res);$('v-res').classList.toggle('hide',!res);
+  $('t-mine').setAttribute('aria-selected',String(!res));$('t-res').setAttribute('aria-selected',String(res));
+  if(res)renderRes();
+}
+$('t-mine').onclick=()=>tab('mine');$('t-res').onclick=()=>tab('res');
+
+/* ---------- dados (Google Apps Script) ---------- */
+async function api(body){
+  if(LOCAL)return;
+  busy++;
+  try{
+    const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)});
+    const j=await r.json();
+    if(!j.ok)throw new Error(j.error||'erro');
+    return j;
+  }finally{busy--}
+}
+async function load(){
+  const r=await fetch(API_URL+'?action=list');
+  const j=await r.json();
+  if(!j.ok)throw new Error(j.error||'erro');
+  ingest(j.rows);
+}
+function ingest(rows){
+  everyone=rows.map(v=>({id:String(v.id),name:String(v.name||'Sem nome').slice(0,40),
+    slots:(Array.isArray(v.slots)?v.slots:[]).filter(s=>typeof s==='string'&&SLOT.test(s))})).sort((a,b)=>a.name.localeCompare(b.name,'pt'));
+  if(editingId&&!everyone.some(p=>p.id===editingId)){resetForm();$('saved').textContent='A resposta que você estava editando foi excluída.'}
+  refreshAll();
+}
+async function init(){
+  renderMine();updateFormUI();
+  if(LOCAL){status('Modo de demonstração: as respostas não são salvas. Cole a URL do Apps Script na constante API_URL, no código deste arquivo.');return}
+  status('Carregando respostas…');
+  try{await load();status('')}
+  catch(e){status('Não foi possível carregar as respostas. Verifique a URL do Apps Script e se a implantação permite acesso a "Qualquer pessoa".',true)}
+  setInterval(()=>{if(!document.hidden&&!busy&&!drag)load().catch(()=>{})},20000);
+}
+init();
+})();
+</script>
+</body>
+</html>
